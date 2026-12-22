@@ -1,0 +1,27 @@
+{
+  "name": "cipher-neon",
+  "version": "0.4.0",
+  "description": "Dark cyberpunk theme with a night city whose 100 windows light up as your usage limit is used, under rain or winter snow that builds with context",
+  "author": {
+    "name": "Mrzeapple"
+  },
+  "license": "MIT",
+  "keywords": [
+    "theme",
+    "dark",
+    "cyberpunk"
+  ],
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "winter": {
+      "type": "string",
+      "title": "Winter months",
+      "description": "When it snows. It rains the rest of the year.",
+      "options": [
+        "December to February",
+        "June to August"
+      ],
+      "default": "December to February"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "cipher-neon",
+  "description": "Cipher Neon, a dark cyberpunk city theme for Claude Code",
+  "owner": { "name": "Mrzeapple" },
+  "plugins": [{ "name": "cipher-neon", "source": "./" }]
+}
