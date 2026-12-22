@@ -2,11 +2,13 @@
 
 A dark cyberpunk theme for Claude Code in the Claude desktop app, by Mrzeapple. A night city sits to the right of your chat and shows how much of your usage limit is gone.
 
+![Cipher Neon in the Claude desktop app, with the sign at 34% of the weekly limit](images/app.png)
+
 ![The city in winter at 65% of the 5-hour limit](images/snow.png)
 
 ![The city in the rain at 35% of the 5-hour limit](images/rain.png)
 
-Both pictures are the theme's own artwork, without the app around it.
+The first picture is a real screenshot. The other two are the theme's own artwork, without the app around it.
 
 ## What it shows
 
