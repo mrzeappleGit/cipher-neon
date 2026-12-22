@@ -34,9 +34,22 @@ claude plugin install cipher-neon --marketplace mrzeappleGit/cipher-neon
 
 Sessions that are already open need a restart.
 
-## Setting
+## Real weather
 
-**Winter months** sets when it snows: December to February (the default) or June to August. It rains the rest of the year. To change it, run this in a Claude Code terminal session:
+This is optional and off until you set a city. The sky then follows the real weather there: clear, cloudy, fog, storm, rain or snow. It checks when a session starts and every 30 minutes after that.
+
+- Context still makes rain, snow, cloud and fog heavier. A small plate above the sign also shows it, because a clear sky can't.
+- If the weather can't be loaded, the theme goes back to the seasons.
+- If you share your screen or stream, people could guess your area from the sky. The city name is never shown.
+
+Weather data comes from [Open-Meteo.com](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Its free service is for non-commercial use, see [its terms](https://open-meteo.com/en/terms).
+
+## Settings
+
+- **Winter months** sets when it snows without a city: December to February (the default) or June to August. It rains the rest of the year.
+- **City for real weather** takes a city, such as `Paris` or `Portland, Maine`. Leave it empty to turn real weather off.
+
+To change them, run this in a Claude Code terminal session, then restart Claude:
 
 ```
 /plugin configure cipher-neon@cipher-neon
@@ -47,7 +60,8 @@ Sessions that are already open need a restart.
 - The theme is dark only.
 - The city is drawn in the Claude app, not in a terminal.
 - It has been tried on Windows. Mac and mobile are untested.
-- It reads your usage figures and the date on your own computer. It sends nothing anywhere.
+- It reads your usage figures and the date on your own computer, and never sends them anywhere.
+- Without a city it goes nowhere online. With one, Open-Meteo receives the city, its rough coordinates and your internet address.
 
 ## Remove it
 

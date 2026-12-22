@@ -1,6 +1,6 @@
 // A night city as two gauges: 100 windows, one for each percent of the usage limit,
 // under weather that builds with context.
-import type { Gauge, Percent } from '../types'
+import type { Gauge, Percent, Sky } from '../types'
 
 const CYAN = '#00F5FF'
 const VIOLET = '#C000FF'
@@ -186,6 +186,63 @@ const weather = (percent: number, isSnow: boolean) => {
   }
 }
 
+// Stars thin out to the left, towards the words; one in three breathes slowly.
+const stars = (count: number, seed: number) => {
+  let d = ''
+  let n = seed
+  for (let i = 0; i < count; i += 1) {
+    n = (n * 16807) % 2147483647
+    const x = Math.round(1000 - 1700 * (n / 2147483647) ** 1.3)
+    n = (n * 16807) % 2147483647
+    const size = n % 5 === 0 ? 2 : 1.3
+    d += `M${x} ${8 + (n % 500)}l${size} ${size}-${size} ${size}-${size}-${size}Z`
+  }
+  return d
+}
+const STARS = `<path d="${stars(120, 71)}" fill="#A8B9CC"/><path class="breathe" d="${stars(50, 977)}" fill="#DCE6F2"/>
+<path d="M566 108A42 42 0 1 0 606 170A36 36 0 0 1 566 108Z" fill="#DCE6F2" opacity=".85"/>`
+
+// Flat-bottomed banks with the house chamfer; the first few are always there, the rest gather with context.
+const SHAPES = [
+  'M0 44L14 30H58V16L72 2H148V18H196L210 32H252L264 44Z',
+  'M0 44L10 34H44L54 24H104V10L114 0H164L176 12V26H232L250 44Z',
+  'M0 44L18 26H86L98 14H142V30H206V22H262L284 44Z',
+]
+const BANKS = [[430, 150, 1.5], [60, 250, 1.3], [820, 70, 1.2], [-320, 160, 1.6], [250, 60, 1.2], [560, 290, 1], [-120, 380, 1.1], [-640, 280, 1.5], [330, 370, 0.9], [690, 190, 0.8], [-900, 120, 1.4], [120, 130, 0.8]] as const
+
+const clouds = (percent: number, isStorm: boolean) =>
+  BANKS.slice(0, Math.round(4 + percent * 0.08)).map(
+    ([x, y, size], i) => `<g class="drift" style="animation-duration:${50 + i * 7}s"><path transform="translate(${x} ${y}) scale(${size} ${round(size * (0.8 + (i % 4) * 0.18))})" d="${SHAPES[i % 3]}" fill="${isStorm ? '#141D27' : '#1C2A36'}" stroke="${isStorm ? '#273645' : '#30455A'}" stroke-width="1.5"/></g>`,
+  ).join('')
+
+/** What hangs in the sky, behind every building. */
+const heavens = (sky: Sky, percent: number) => {
+  if (sky === 'clear') return STARS
+  if (sky === 'cloud') return clouds(percent, false)
+  // Far-off sheet lightning: a slow swell of light behind the skyline, never a flash.
+  if (sky === 'storm') return `<ellipse class="far-light" cx="560" cy="470" rx="620" ry="330" fill="url(#sheet)"/>${clouds(40 + percent * 0.6, true)}`
+  return ''
+}
+
+const thick = (percent: number) => round(3 + percent * 0.045) / 10
+
+const fog = (percent: number, bands: [number, number][]) =>
+  bands.map(([y, high]) => `<path d="M-1500 ${y}H1200V${y + high}H-1500Z" fill="url(#mist)" opacity="${thick(percent)}"/>`).join('')
+
+// Only the far patches move: anything moving in front would redraw the whole city each frame.
+const patches = (percent: number) =>
+  ([[640, 560, 330, 70], [180, 680, 420, 80], [900, 420, 260, 60]] as const).map(
+    ([x, y, w, h], i) => `<g class="drift" style="animation-duration:${26 + i * 7}s"><ellipse cx="${x}" cy="${y}" rx="${w}" ry="${h}" fill="url(#patch)" opacity="${thick(percent)}"/></g>`,
+  ).join('')
+
+// With real weather a dry sky can't show context, so a small plate above the sign does.
+const plate = (context: Percent) => {
+  const color = LIGHT[stageOf(context ?? 0)]
+  return `<path d="M730 212V238M788 212V238" stroke="#3B4A5C" stroke-width="3"/>
+<path d="M712 172L722 162H806V202L796 212H712Z" fill="#0A0A0F" stroke="${color}" stroke-width="2"/>
+<g font-family="'JetBrains Mono', Consolas, monospace" text-anchor="middle"><text x="759" y="181" font-size="14" fill="#ECECF4">context</text><text x="759" y="203" font-size="18" font-weight="700" fill="${color}">${context === null ? '--' : `${Math.floor(context)}%`}</text></g>`
+}
+
 const WORDS = { five_hour: ['5-hour', 'limit'], seven_day: ['weekly', 'limit'], context: ['context', 'used'] }
 
 const sign = (limit: Gauge, isHot: boolean, snow: number) => {
@@ -205,31 +262,34 @@ ${snow > 0 ? `<path d="${settled(SIGN_TOP, snow + 2)}" fill="${SNOW}"/>` : ''}
 </g>`
 }
 
-const street = (lights: { color: string; d: string }[], isHot: boolean, isSnow: boolean, lit: number, context: number) => {
-  if (isSnow) {
+const street = (lights: { color: string; d: string }[], isHot: boolean, sky: Sky, lit: number, context: number) => {
+  if (sky === 'snow') {
     const y = Math.round(944 - context * 0.16)
     const ground = `M-1400 1010V${y}Q-1100 ${y - 9} -820 ${y + 2}T-300 ${y}T40 ${y + 3}T300 ${y - 2}T520 ${y + 3}T760 ${y - 3}T1100 ${y}V1010Z`
     return `<path d="${ground}" fill="#2A3646"/>
 <path d="M-1400 1010V${y + 26}Q-1000 ${y + 14} -600 ${y + 26}T100 ${y + 24}T600 ${y + 28}T1100 ${y + 22}V1010Z" fill="#1C2430"/>
 <path d="${ground}" fill="url(#bounce)" opacity="${round(1 + lit * 0.02) / 10}"/>`
   }
-  // The wet street holds the lit rooms upside down, broken by ripples.
+  // The wet street holds the lit rooms upside down, broken by ripples; a dry one only hints at them.
   return `<path d="M-1400 940H1100V1010H-1400Z" fill="#0B1016"/>
-<g transform="matrix(1 0 0 -.085 0 1022)" opacity=".6">${lights.map(l => `<path d="${l.d}" fill="${l.color}" stroke="${l.color}" stroke-width="5"/>`).join('')}<path d="${SIGN}" fill="${isHot ? MAGENTA : CYAN}" opacity=".35"/></g>
+<g transform="matrix(1 0 0 -.085 0 1022)" opacity="${sky === 'rain' || sky === 'storm' ? '.6' : '.25'}">${lights.map(l => `<path d="${l.d}" fill="${l.color}" stroke="${l.color}" stroke-width="5"/>`).join('')}<path d="${SIGN}" fill="${isHot ? MAGENTA : CYAN}" opacity=".35"/></g>
 <path d="M-1400 951H1100M-1400 964H1100M-1400 980H1100" stroke="#0B1016" stroke-width="3" stroke-dasharray="70 18 130 30 40 12"/>
 <path d="M-1400 940H1100" stroke="#3B4A5C" stroke-width="2"/>`
 }
 
 /** The whole backdrop: `limit` lights the city and `context` drives the weather. */
-export const scene = (limit: Gauge, context: Percent, isSnow: boolean): string => {
+export const scene = (limit: Gauge, context: Percent, sky: Sky, isLive = false): string => {
+  const isSnow = sky === 'snow'
   const lit = limit?.percent ?? 0
-  const storm = context ?? 0
+  const used = context ?? 0
+  // A storm starts out as hard as a third-full shower.
+  const storm = sky === 'storm' ? 30 + used * 0.7 : used
   const name = stageOf(lit)
   const isHot = name === 'hot'
   // Snow settles deeper on every roof as context fills.
   const snow = isSnow ? round(3 + storm * 0.13) : 0
   const { drift } = weatherOf(storm, isSnow)
-  const { behind, before } = weather(storm, isSnow)
+  const { behind, before } = sky === 'rain' || sky === 'snow' || sky === 'storm' ? weather(storm, isSnow) : { behind: '', before: '' }
   // A window keeps the colour of the stage it came on in.
   const lights = ([['cool', 0, 50], ['warm', 50, 80], ['hot', 80, 100]] as const)
     .filter(([, from]) => lit > from)
@@ -240,7 +300,7 @@ export const scene = (limit: Gauge, context: Percent, isSnow: boolean): string =
 .fall { animation: fall 9s linear infinite; }
 .sway { animation: sway 7s ease-in-out infinite alternate; }
 @keyframes fall { to { transform: translate(-${drift}px, 1000px); } }
-@keyframes sway { from { transform: translateX(-9px); } to { transform: translateX(9px); } }
+${sky === 'clear' ? '.breathe { animation: breathe 6s ease-in-out infinite alternate; }\n@keyframes breathe { from { opacity: .35; } to { opacity: .95; } }\n' : ''}${sky === 'cloud' || sky === 'fog' || sky === 'storm' ? '.drift { animation: drift 50s ease-in-out infinite alternate; }\n@keyframes drift { from { transform: translateX(-45px); } to { transform: translateX(45px); } }\n' : ''}${sky === 'storm' ? '.far-light { opacity: 0; animation: far-light 17s ease-in-out infinite; }\n@keyframes far-light { 0%, 70%, 100% { opacity: 0; } 82% { opacity: .5; } }\n' : ''}@keyframes sway { from { transform: translateX(-9px); } to { transform: translateX(9px); } }
 @media (max-width: 900px) { .subject, .weather { opacity: .35; } }
 </style>
 <rect width="100%" height="100%" fill="#0A0A0F"/>
@@ -258,10 +318,10 @@ export const scene = (limit: Gauge, context: Percent, isSnow: boolean): string =
 <svg class="subject" width="100%" height="100%" viewBox="0 0 1000 1000" preserveAspectRatio="xMaxYMax meet" overflow="visible">
 <defs>
 <linearGradient id="fade" gradientUnits="userSpaceOnUse" x1="-500" y1="0" x2="660" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset=".6" stop-color="#fff" stop-opacity=".4"/><stop offset="1" stop-color="#fff"/></linearGradient>
-<mask id="clear" maskUnits="userSpaceOnUse" x="-1400" y="0" width="2500" height="1010"><rect x="-1400" width="2500" height="1010" fill="url(#fade)"/></mask>
+${sky === 'storm' ? '<radialGradient id="sheet"><stop offset="0" stop-color="#7FB8C8" stop-opacity=".5"/><stop offset="1" stop-color="#7FB8C8" stop-opacity="0"/></radialGradient>' : ''}${sky === 'fog' ? '<radialGradient id="patch"><stop offset="0" stop-color="#8FA6B8" stop-opacity=".5"/><stop offset="1" stop-color="#8FA6B8" stop-opacity="0"/></radialGradient><linearGradient id="mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8FA6B8" stop-opacity="0"/><stop offset=".6" stop-color="#8FA6B8" stop-opacity=".45"/><stop offset="1" stop-color="#8FA6B8" stop-opacity="0"/></linearGradient>' : ''}<mask id="clear" maskUnits="userSpaceOnUse" x="-1400" y="0" width="2500" height="1010"><rect x="-1400" width="2500" height="1010" fill="url(#fade)"/></mask>
 </defs>
 <g mask="url(#clear)">
-<path d="${FAR}" fill="#16222D"/><path d="${CRANE}" fill="none" stroke="#1A2834" stroke-width="3"/><path d="${MID}" fill="#111A23"/>
+${heavens(sky, used)}<path d="${FAR}" fill="#16222D"/><path d="${CRANE}" fill="none" stroke="#1A2834" stroke-width="3"/><path d="${MID}" fill="#111A23"/>${sky === 'fog' ? fog(used, [[380, 260], [560, 280]]) + patches(used) : ''}
 </g>
 </svg>
 ${behind}
@@ -279,8 +339,10 @@ ${lights.map(l => `<path class="lit" d="${l.d}" fill="${l.color}"/>`).join('')}
 <path d="${BLINDS}" fill="#0C0D15" opacity=".62"/>
 <path d="${FRAMES}" stroke="#0C0D15" stroke-width="1.6"/>
 ${isSnow ? `<path d="${SILLS}" stroke="${SNOW}" stroke-width="${round(1 + storm * 0.02)}" opacity=".8"/>` : ''}
-${street(lights, isHot, isSnow, lit, storm)}
+${street(lights, isHot, sky, lit, storm)}
+${sky === 'fog' ? fog(used, [[660, 220], [800, 190]]) : ''}
 ${sign(limit, isHot, snow)}
+${isLive && limit?.kind !== 'context' ? plate(context) : ''}
 </g>
 </svg>
 ${before}

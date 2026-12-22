@@ -1,6 +1,6 @@
 {
   "name": "cipher-neon",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Dark cyberpunk theme with a night city whose 100 windows light up as your usage limit is used, under rain or winter snow that builds with context",
   "author": {
     "name": "Mrzeapple"
@@ -22,6 +22,12 @@
         "June to August"
       ],
       "default": "December to February"
+    },
+    "city": {
+      "type": "string",
+      "title": "City for real weather",
+      "description": "Optional, such as Paris or Portland, Maine. The sky then follows the real weather there. The city goes to Open-Meteo, a free weather service. Leave it empty to stay offline and use the seasons.",
+      "default": ""
     }
   }
 }
